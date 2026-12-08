@@ -79,7 +79,6 @@ const tabs = {
 type HostTab = keyof typeof tabs;
 
 const autoCreateRoomStorageKey = "p2p-metronome:auto-create-room";
-const hostTabStorageKey = "p2p-metronome:host-tab";
 const vibrationSupported = "vibrate" in navigator;
 // Playback starts this long after it is asked for, so every participant hears of it in time.
 const START_LEAD_SECONDS = 2;
@@ -146,23 +145,15 @@ function setPlaying(nextPlaying: boolean): void {
   songEditor.setPlaying(nextPlaying);
 }
 
-function showTab(name: HostTab): void {
+/** The tab is not remembered: the page always opens on the metronome, which most hosts use. */
+function selectTab(name: HostTab): void {
+  if (isPlaying || name === activeTab) return;
   activeTab = name;
   for (const [key, { tab, panel }] of Object.entries(tabs)) {
     const selected = key === name;
     tab.setAttribute("aria-selected", String(selected));
     tab.tabIndex = selected ? 0 : -1;
     panel.hidden = !selected;
-  }
-}
-
-function selectTab(name: HostTab): void {
-  if (isPlaying || name === activeTab) return;
-  showTab(name);
-  try {
-    localStorage.setItem(hostTabStorageKey, name);
-  } catch {
-    // The tab is still switched; it is just not remembered for the next visit.
   }
   renderBeat();
 }
@@ -497,12 +488,6 @@ document.querySelector<HTMLElement>(".tabs")!.addEventListener("keydown", (event
   selectTab(next);
   tabs[next].tab.focus();
 });
-
-try {
-  if (localStorage.getItem(hostTabStorageKey) === "song") showTab("song");
-} catch {
-  // Without storage the metronome tab opens, as on a first visit.
-}
 
 setPlaying(false);
 showConfig(appliedConfig);
