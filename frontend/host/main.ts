@@ -68,7 +68,8 @@ const participantsCloseButton = document.querySelector<HTMLButtonElement>("#part
 const participantUrl = document.querySelector<HTMLInputElement>("#participantUrl")!;
 const participantQr = document.querySelector<HTMLElement>("#participantQr")!;
 const copyUrlButton = document.querySelector<HTMLButtonElement>("#copyUrlButton")!;
-const copyStatus = document.querySelector<HTMLElement>("#copyStatus")!;
+const shareUrlButton = document.querySelector<HTMLButtonElement>("#shareUrlButton")!;
+const inviteStatus = document.querySelector<HTMLElement>("#inviteStatus")!;
 const participantCount = document.querySelector<HTMLElement>("#participantCount")!;
 const participantList = document.querySelector<HTMLUListElement>("#participantList")!;
 const participantsEmpty = document.querySelector<HTMLElement>("#participantsEmpty")!;
@@ -254,17 +255,17 @@ async function renderParticipantInvite(url: string): Promise<void> {
 }
 
 function openParticipants(): void {
-  copyStatus.textContent = "";
+  inviteStatus.textContent = "";
   if (!participantsDialog.open) participantsDialog.showModal();
 }
 
-let copyStatusTimer: number | null = null;
-function showCopyStatus(text: string): void {
-  copyStatus.textContent = text;
-  if (copyStatusTimer !== null) window.clearTimeout(copyStatusTimer);
-  copyStatusTimer = window.setTimeout(() => {
-    copyStatus.textContent = "";
-    copyStatusTimer = null;
+let inviteStatusTimer: number | null = null;
+function showInviteStatus(text: string): void {
+  inviteStatus.textContent = text;
+  if (inviteStatusTimer !== null) window.clearTimeout(inviteStatusTimer);
+  inviteStatusTimer = window.setTimeout(() => {
+    inviteStatus.textContent = "";
+    inviteStatusTimer = null;
   }, 2000);
 }
 
@@ -278,11 +279,25 @@ participantsDialog.addEventListener("click", (event) => {
 copyUrlButton.addEventListener("click", async () => {
   try {
     await navigator.clipboard.writeText(participantUrl.value);
-    showCopyStatus("コピーしました");
+    showInviteStatus("コピーしました");
   } catch {
     // The Clipboard API is unavailable on plain-HTTP LAN addresses; leave the URL selected instead.
     participantUrl.select();
-    showCopyStatus("URLを選択しました。コピーして共有してください");
+    showInviteStatus("URLを選択しました。コピーして共有してください");
+  }
+});
+
+// The share button opens the device's share sheet (LINE, Discord, mail and so on). Browsers without
+// the Web Share API, and plain-HTTP LAN addresses, show only the copy button.
+shareUrlButton.hidden = typeof navigator.share !== "function";
+shareUrlButton.addEventListener("click", async () => {
+  try {
+    // Only the URL is sent: apps differ in how they treat a title or text sent along with it.
+    await navigator.share({ url: participantUrl.value });
+  } catch (error) {
+    // Closing the share sheet without choosing an app is not a failure.
+    if (error instanceof DOMException && error.name === "AbortError") return;
+    showInviteStatus("共有できませんでした。URLをコピーして共有してください");
   }
 });
 
